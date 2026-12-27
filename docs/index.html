@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Piyasa Sinyal Botu</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --line: #23304f;
+      --text: #e8eefc;
+      --muted: #93a4c8;
+      --buy: #22c55e;
+      --buy-bg: rgba(34, 197, 94, 0.14);
+      --sell: #ef4444;
+      --sell-bg: rgba(239, 68, 68, 0.14);
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 32px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px 10px;
+    }
+    h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .controls { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    button.pill {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    button.pill.active {
+      background: var(--accent);
+      color: #061224;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    input.search {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 18px; }
+    .stat span { font-size: 11px; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sym { font-size: 16px; font-weight: 700; }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.AL { background: var(--buy-bg); color: var(--buy); }
+    .badge.SAT { background: var(--sell-bg); color: var(--sell); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .cell { background: rgba(255,255,255,0.03); border-radius: 8px; padding: 6px; }
+    .cell span { display: block; font-size: 10px; color: var(--muted); }
+    .reason { margin-top: 8px; font-size: 12px; color: #cbd6f0; line-height: 1.35; }
+    .empty { text-align: center; color: var(--muted); padding: 36px 12px; font-size: 14px; }
+    .note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 12px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Piyasa Sinyal Botu</h1>
+    <div class="sub" id="updated">Veri yükleniyor...</div>
+    <div class="controls">
+      <div class="row" id="marketFilter">
+        <button class="pill active" data-val="TÜMÜ">Tümü</button>
+        <button class="pill" data-val="Kripto">Kripto</button>
+        <button class="pill" data-val="ABD">ABD</button>
+        <button class="pill" data-val="BIST">BIST</button>
+      </div>
+      <div class="row" id="tfFilter">
+        <button class="pill active" data-val="TÜMÜ">Tüm Vadeler</button>
+        <button class="pill" data-val="Kısa Vade">Kısa Vade</button>
+        <button class="pill" data-val="Orta Vade">Orta Vade</button>
+        <button class="pill" data-dir="AL">Sadece AL</button>
+        <button class="pill" data-dir="SAT">Sadece SAT</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Sembol ara (BTC, THYAO, NVDA)..." />
+    </div>
+  </header>
+
+  <main>
+    <div class="stats">
+      <div class="stat"><b id="cntKripto">0</b><span>Kripto</span></div>
+      <div class="stat"><b id="cntABD">0</b><span>ABD</span></div>
+      <div class="stat"><b id="cntBIST">0</b><span>BIST</span></div>
+    </div>
+    <div id="list"></div>
+    <div class="note">Bu ekrandaki sinyaller yalnızca teknik analiz tabanlı karar destek bilgisidir; yatırım tavsiyesi değildir.</div>
+  </main>
+
+  <script>
+    let allSignals = [];
+    let market = "TÜMÜ";
+    let vade = "TÜMÜ";
+    let yon = "TÜMÜ";
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toUpperCase();
+      const filtered = allSignals.filter(s => {
+        if (market !== "TÜMÜ" && s.piyasa !== market) return false;
+        if (vade !== "TÜMÜ" && s.vade !== vade) return false;
+        if (yon !== "TÜMÜ" && s.yon !== yon) return false;
+        if (q && !s.sembol.toUpperCase().includes(q)) return false;
+        return true;
+      });
+      const el = document.getElementById("list");
+      if (!filtered.length) {
+        el.innerHTML = '<div class="empty">Seçili filtrelere uyan sinyal bulunamadı.</div>';
+        return;
+      }
+      el.innerHTML = filtered.map(s => `
+        <article class="card">
+          <div class="top">
+            <div>
+              <div class="sym">${s.sembol}</div>
+              <div class="meta">${s.piyasa} • ${s.vade} (${s.periyot}) • ${s.fiyat ?? "-"} ${s.para_birimi}</div>
+            </div>
+            <div class="badge ${s.yon}">${s.etiket} • ${s.skor}/10</div>
+          </div>
+          <div class="grid">
+            <div class="cell"><span>RSI (14)</span><b>${s.rsi ?? "-"}</b></div>
+            <div class="cell"><span>Hacim</span><b>${s.hacim_orani ?? "-"}x</b></div>
+            <div class="cell"><span>Stop (ATR)</span><b>${s.stop_loss ?? "-"}</b></div>
+            <div class="cell"><span>Hedef (ATR)</span><b>${s.hedef ?? "-"}</b></div>
+          </div>
+          <div class="reason">${s.gerekce || ""}</div>
+        </article>
+      `).join("");
+    }
+
+    document.querySelectorAll("#marketFilter button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#marketFilter button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        market = btn.dataset.val;
+        render();
+      };
+    });
+
+    document.querySelectorAll("#tfFilter button").forEach(btn => {
+      btn.onclick = () => {
+        if (btn.dataset.dir) {
+          const same = btn.classList.contains("active");
+          document.querySelectorAll("#tfFilter button[data-dir]").forEach(b => b.classList.remove("active"));
+          if (same) {
+            yon = "TÜMÜ";
+          } else {
+            btn.classList.add("active");
+            yon = btn.dataset.dir;
+          }
+        } else {
+          document.querySelectorAll("#tfFilter button[data-val]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          vade = btn.dataset.val;
+        }
+        render();
+      };
+    });
+
+    document.getElementById("search").addEventListener("input", render);
+
+    fetch("data.json?t=" + Date.now())
+      .then(r => r.json())
+      .then(d => {
+        allSignals = d.sinyaller || [];
+        document.getElementById("updated").textContent = "Son güncelleme: " + (d.guncellenme_utc || "-");
+        document.getElementById("cntKripto").textContent = d.sayim?.Kripto ?? 0;
+        document.getElementById("cntABD").textContent = d.sayim?.ABD ?? 0;
+        document.getElementById("cntBIST").textContent = d.sayim?.BIST ?? 0;
+        render();
+      })
+      .catch(() => {
+        document.getElementById("updated").textContent = "Henüz tarama verisi oluşmadı (GitHub Actions ilk çalışmasını bekleyin).";
+        render();
+      });
+  </script>
+</body>
+</html>

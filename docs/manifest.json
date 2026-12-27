@@ -1,0 +1,9 @@
+{
+  "name": "Piyasa Sinyal Botu",
+  "short_name": "PiyasaBotu",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait"
+}
