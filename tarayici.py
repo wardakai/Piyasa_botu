@@ -224,7 +224,7 @@ def kripto_tara() -> list[dict[str, Any]]:
     session.headers.update({"User-Agent": "piyasa-botu/1.0"})
 
     try:
-        r = session.get("https://api.binance.com/api/v3/ticker/24hr", timeout=20)
+        r = session.get("https://data-api.binance.vision/api/v3/ticker/24hr", timeout=20)
         r.raise_for_status()
         tum = r.json()
     except Exception as e:
@@ -256,7 +256,7 @@ def kripto_tara() -> list[dict[str, Any]]:
         for vade_ad, interval in vadeler:
             try:
                 resp = session.get(
-                    "https://api.binance.com/api/v3/klines",
+                    "https://data-api.binance.vision/api/v3/klines",
                     params={"symbol": sym, "interval": interval, "limit": 120},
                     timeout=12,
                 )
